@@ -27,6 +27,11 @@ Optional:
     - interval
     - rule_group_enabled
     - tags
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -57,6 +62,12 @@ EOT
       record      = optional(string)
       severity    = optional(number)
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -74,5 +85,134 @@ EOT
     ])
     error_message = "Each action list must contain at most 5 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        length(v.name) >= 1 && length(v.name) <= 260
+      )
+    ])
+    error_message = "must be between 1 and 260 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.action == null || alltrue([for item in item.action : (length(item.action_group_id) > 0)]))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.alert == null || (length(item.alert) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (length(item.expression) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.for == null || (length(item.for) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.record == null || (length(item.record) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.alert_resolution == null || (item.alert_resolution.time_to_resolve == null || (length(item.alert_resolution.time_to_resolve) > 0)))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        alltrue([for item in v.rule : (item.severity == null || (item.severity >= 0 && item.severity <= 4))])
+      )
+    ])
+    error_message = "must be between 0 and 4"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        v.cluster_name == null || (length(v.cluster_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        v.description == null || (length(v.description) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        v.interval == null || (length(v.interval) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_alert_prometheus_rule_groups : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
